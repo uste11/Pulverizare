@@ -12,8 +12,8 @@
 
 window.REPREZENTATII = `
 
-16.01.2027 19:00 | Sala Mare
-23.01.2027 19:00 | Sala Mare
+15.01.2027 19:00 | Sala Cavas
+
 
 `;
 
@@ -29,7 +29,7 @@ window.ADRESA_SITE = ``;
 window.LINK_BILETE = ``;
 
 /* Câte minute ține spectacolul. În acest timp burtiera anunță că se joacă. */
-window.DURATA_MINUTE = `90`;
+window.DURATA_MINUTE = `75`;
 
 /* Ce scrie pe burtieră când nu mai urmează nicio dată. */
 window.FARA_DATE = `Următoarea reprezentație va fi anunțată în curând`;
