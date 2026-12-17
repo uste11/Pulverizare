@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Afiș Pulverizare</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#dfe5f0;color:#0a1c4a;font:400 16px/1.4 Archivo,"Helvetica Neue",Arial,sans-serif}
+form{background:#050f2b;color:#fff;padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{flex:1 1 280px;font-size:14px}
+input{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;padding:10px 12px;border:0;min-height:44px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border:0;background:#ffe04a;color:#050f2b;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+#nota{flex-basis:100%;margin:0;font-size:15px}
+:focus-visible{outline:3px solid #3f72cf;outline-offset:2px}
+#afis{display:block;width:min(calc(100% - 32px),860px);height:auto;margin:24px auto}
+svg text{font-family:Archivo,"Helvetica Neue",Arial,sans-serif}
+#cod{display:none}
+@page{size:A3 portrait;margin:0}
+@media print{form{display:none}html,body{width:297mm;height:420mm;overflow:hidden;background:#0a1c4a}#afis{width:297mm;height:420mm;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<form id="unelte">
+  <label>Adresa site-ului, la care trimite codul QR<input id="adresa" type="url" placeholder="https://" autocomplete="off"></label>
+  <button type="submit" id="pdf">Printează afișul (A3)</button>
+  <button type="button" id="foaie">Printează doar codul (A4)</button>
+  <button type="button" id="doarqr">Descarcă codul (SVG)</button>
+  <p id="nota" role="status"></p>
+</form>
+<svg id="afis" viewBox="0 0 297 420" role="img" aria-label="Afișul spectacolului"></svg>
+<div id="cod"></div>
+<script src="comun.js"></script><script src="personaje.js"></script><script src="spectacol.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),val=n=>String(window[n]||"").trim(),D="#cfe0ff",I="#0a1c4a",U="#3f72cf",G="#ffe04a";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";"),f=x=>+x.toFixed(3);
+const dr=(x,y,w,h=w)=>`M${f(x)} ${f(y)}h${f(w)}v${f(h)}h${f(-w)}z`;
+const alea=(s=>()=>(s=s*16807%2147483647)/2147483647);
+/* codul QR: o singură formă, fără spații între module; inelul din „ochi” e galben */
+function qrSvg(q,x,y,l){
+  const u=l/q.n;let d="",o="";
+  for(let r=0;r<q.n;r++)for(let c=0;c<q.n;){if(!q.m[r][c]){c++;continue}let e=c;while(e<q.n&&q.m[r][e])e++;d+=dr(x+c*u,y+r*u,(e-c)*u,u*1.01);c=e}
+  q.ochi.forEach(([a,b,n])=>o+=dr(x+(a+1)*u,y+(b+1)*u,(n-2)*u));
+  return`<path d="${o}" fill="${G}"/><path d="${d}" fill="${I}"/>`;
+}
+const rupe=(s,n)=>s.split(" ").reduce((a,w)=>{const u=a[a.length-1];if((u+" "+w).trim().length<=n)a[a.length-1]=(u+" "+w).trim();else a.push(w);return a},[""]);
+function adresa(){const v=$("adresa").value.trim();return/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(v)?v:""}
+function deseneaza(){
+  const a=adresa();let q,err="";try{q=codQR(a||"https://exemplu.ro/proba")}catch(e){err=e.message;q=codQR("https://exemplu.ro/proba")}
+  const bun=a&&!err;$("pdf").disabled=$("foaie").disabled=$("doarqr").disabled=!bun;
+  $("nota").textContent=err?err+". Folosește o adresă mai scurtă.":bun?"Codul trimite la "+a+". Scanează-l de pe ecran înainte să tipărești.":"Codul de mai jos e doar de probă. Scrie adresa site-ului ca să devină cel adevărat.";
+  const PL=238,u=PL/(q.n+8),L=q.n*u,X=(297-L)/2,Y=62+4*u,lin=[X-4*u,Y-4*u,L+8*u],S=297/360,my=303-6*S,al=alea(11);let h="",praf=["","","",""],coltz="";
+  const liber=(x,y,w)=>x+w<lin[0]||x>lin[0]+lin[2]||y>lin[1]+lin[2]||y+w<lin[1];
+  for(const[x,y]of HARTA.cel){const px=x*S,py=my+y*S,w=HARTA.C*S;if(py<421&&liber(px,py,w))h+=dr(px,py,w*.86)}
+  /* praful: module desprinse din cod, tot mai mărunte și mai dese spre hartă */
+  for(let i=0;i<1500;i++){const t=Math.pow(al(),.5),y=70+t*236,w=(1-t)*u*.75*al()+.75,st=al()<.5,m=lin[0]-2,x=st?m*Math.pow(al(),1.5)-w*.3:297-w*.7-m*Math.pow(al(),1.5);if(x>-w&&liber(x,y,w)&&al()<.25+t*.5)praf[Math.min(3,t*4.3|0)]+=dr(x,y,w)}
+  /* marginea panoului se fărâmițează în afară; zona liberă din jurul codului rămâne întreagă */
+  for(let i=0;i<620;i++){const jos=al()<.45,s=al()<.5,d=Math.pow(al(),2.2)*(jos?14:22),w=(1-d/24)*u*.62*(.35+al()*.65),p=al()*lin[2],t=Math.pow(al(),.6);coltz+=jos?dr(lin[0]+p-w/2,lin[1]+lin[2]+d-.4,w):dr(s?lin[0]-d-w+.4:lin[0]+lin[2]+d-.4,lin[1]+t*(lin[2]-w),w)}
+  let pini="";(window.PERSONAJE||[]).forEach(p=>{
+    const[lx,ly]=HARTA.xy(p.lon,p.lat),x=lx*S,y=my+ly*S,k=11,rol=rupe(p.rol,p.oras=="Lyon"?30:24),lat=Math.max(p.oras.length*3.5,...rol.map(r=>r.length*1.83))+5,st=p.lon<10,jos=!st&&x+k+lat>291,inal=8.5+rol.length*4.1,bx=jos?291-lat:st?x-k/2-1-lat:x+k/2+1,by=jos?y+2:y-k*1.33;
+    const tx=bx+2.5;
+    pini+=`<path d="${dr(bx,by,lat,inal)}" fill="${D}"/><text fill="${I}" x="${f(tx)}" y="${f(by+6)}" font-size="5.6" font-weight="800" style="font-stretch:112%">${esc(p.oras)}</text>`+rol.map((r,i)=>`<text fill="${I}" x="${f(tx)}" y="${f(by+10.6+i*4.1)}" font-size="3.5" font-weight="500">${esc(r)}</text>`).join("")+
+    `<g transform="translate(${f(x-k/2)} ${f(y-k*4/3)}) scale(${k/30})"><path d="M0 0h30v30h-9l-6 10-6-10H0z" fill="${I}" stroke="${D}" stroke-width="4" paint-order="stroke"/><path d="M4.3 4.3h21.4v21.4H4.3z" fill="${G}"/><path d="M8.6 8.6h12.8v12.8H8.6z" fill="${I}"/></g>`});
+  $("afis").innerHTML=`<path d="M0 0h297v420H0z" fill="${I}"/><path d="${h}" fill="${U}"/>${praf.map((d,i)=>`<path d="${d}" fill="${["#b3cbf7","#8fb0ec","#6892de",U][i]}"/>`).join("")}<path d="${coltz}" fill="${D}"/><path d="${dr(lin[0],lin[1],lin[2])}" fill="${D}"/><text id="t" fill="${D}" x="16" y="47" font-size="40" font-weight="800" style="font-stretch:118%;letter-spacing:-.025em">${esc(val("TITLU"))}</text>${qrSvg(q,X,Y,L)}${pini}`+(bun?"":`<g transform="rotate(-18 148 180)"><path d="M-40 162h380v36H-40z" fill="#fff"/><text fill="${I}" x="148" y="189" font-size="26" font-weight="800" text-anchor="middle">Cod de probă</text></g>`);
+  const t=$("t"),b=t.getBBox();if(b.width){const k=Math.min(50,40*265/b.width);t.setAttribute("font-size",k);t.setAttribute("x",(297-b.width*k/40)/2)}
+}
+$("adresa").value=val("ADRESA_SITE");$("adresa").oninput=deseneaza;
+$("unelte").onsubmit=e=>{e.preventDefault();if(adresa())print()};
+const qrSingur=()=>{const q=codQR(adresa()),n=q.n+8;return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="1000" height="1000"><path d="M0 0h${n}v${n}H0z" fill="${D}"/>${qrSvg(q,4,4,q.n)}</svg>`};
+$("doarqr").onclick=()=>{const s=qrSingur(),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:"image/svg+xml"}));a.download="cod-qr.svg";a.click()};
+/* foaia A4: doar codul, pe hârtie albă */
+function foaieA4(){const st=document.createElement("style");st.textContent="@page{size:A4 portrait;margin:0}@media print{html,body{width:210mm;height:297mm;background:#fff}#afis{display:none}#cod{display:flex;width:210mm;height:297mm;align-items:center;justify-content:center}#cod svg{width:180mm;height:180mm}}";document.head.append(st);$("cod").innerHTML=qrSingur();return st}
+$("foaie").onclick=()=>{const st=foaieA4();addEventListener("afterprint",()=>st.remove(),{once:true});print()};
+deseneaza();document.fonts?.load('800 40px Archivo').then(deseneaza).catch(()=>{});document.fonts?.ready.then(deseneaza);
+}
+</script>
+</body>
+</html>

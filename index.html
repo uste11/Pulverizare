@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Pulverizare</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Patru personaje, patru orașe, o singură hartă. Vezi unde sunt și cât mai e până la următoarea reprezentație.">
+<meta name="theme-color" content="#050f2b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath fill='%230a1c4a' d='M0 0h7v7H0z'/%3E%3Cpath fill='%23ffe04a' d='M1 1h5v5H1z'/%3E%3Cpath fill='%230a1c4a' d='M2 2h3v3H2z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root{color-scheme:dark;--fond:#0a1c4a;--adanc:#050f2b;--deschis:#cfe0ff;--galben:#ffe04a;--sus:env(safe-area-inset-top,0px);--jos:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--fond);color:var(--deschis);font:400 16px/1.4 Archivo,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:fixed;inset:0}
+button,a{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0;background:none;padding:0;cursor:pointer;border-radius:0}
+:focus-visible{outline:3px solid var(--galben);outline-offset:2px}
+.ascuns{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+#burtiera{flex:none;background:var(--adanc);padding-top:var(--sus);overflow:hidden;display:block;width:100%;text-align:left;position:relative;z-index:5}
+#banda{display:flex;width:max-content;animation:curge 30s linear infinite;will-change:transform}
+#burtiera[aria-pressed=true] #banda{animation-play-state:paused}
+.grup{display:flex;flex:none}
+.mesaj{flex:none;display:flex;align-items:center;white-space:nowrap;font-size:20px;line-height:52px;font-weight:700;font-stretch:112%;font-variant-numeric:tabular-nums}
+.mesaj b{font-weight:800;font-size:26px;margin-left:.4em;color:var(--galben)}
+.mesaj i{flex:none;width:14px;height:14px;margin:0 22px;border:3px solid var(--deschis);background:linear-gradient(var(--deschis),var(--deschis)) center/4px 4px no-repeat}
+@keyframes curge{to{transform:translateX(-50%)}}
+
+#scena{flex:1;position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header{position:absolute;inset:0 0 auto;padding:14px max(16px,4vw) 0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;pointer-events:none;z-index:3}
+header>*{pointer-events:auto}
+#nume{pointer-events:none;background:var(--fond);padding:4px 12px 8px;margin:-4px 0 0 -12px}
+h1{margin:0;font-size:clamp(38px,11vw,64px);line-height:1.05;font-weight:800;font-stretch:118%;letter-spacing:-.025em}
+#bilete{flex:none;background:var(--galben);color:var(--adanc);text-decoration:none;font-weight:700;padding:11px 18px;margin-top:4px}
+#zoom{position:absolute;right:max(12px,4vw);bottom:14px;z-index:3;display:flex;background:var(--adanc);color:var(--deschis);box-shadow:0 0 0 2px var(--fond)}
+#zoom button{min-width:44px;height:44px;font-size:22px;font-weight:600}
+#zoom #lume{font-size:15px;padding:0 14px}
+#zoom :focus-visible,footer :focus-visible{outline-color:var(--galben);outline-offset:-3px}
+
+#pini{position:absolute;inset:0;pointer-events:none;z-index:2}
+.pin{position:absolute;left:0;top:0;width:48px;height:52px;margin:-50px 0 0 -24px;pointer-events:auto;display:block}
+.pin svg{position:absolute;left:9px;top:10px;width:30px;height:40px;overflow:visible;transform-origin:50% 100%;transition:transform .25s}
+.pin:hover svg,.pin.ales svg{transform:scale(1.35)}
+.pin.ales{z-index:2}
+.pin span{position:absolute;top:13px;color:var(--adanc);background:var(--deschis);font-weight:700;font-size:15px;line-height:24px;padding:0 7px;white-space:nowrap}
+.pin.dreapta span{left:42px}.pin.stanga span{right:42px}
+.pin.ales.dreapta span{left:48px}.pin.ales.stanga span{right:48px}
+
+.mici .pin:not(.ales) span{display:none}.mici .pin:not(.ales) svg{transform:scale(.62)}
+
+#panou{position:absolute;z-index:4;left:0;right:0;bottom:0;color:var(--adanc);background:var(--deschis);padding:18px max(16px,4vw) 20px;max-height:78%;overflow:auto}
+#panou[hidden]{display:none}
+#panou h2{margin:0;font-size:36px;line-height:1.05;font-weight:800;font-stretch:118%;letter-spacing:-.02em;padding-right:52px}
+#rol{margin:6px 0 0;font-size:18px;line-height:1.3;font-weight:500;text-wrap:balance}
+#text{margin:12px 0 0;white-space:pre-line;max-width:60ch}
+#text:empty{display:none}
+#panou dl{display:flex;flex-wrap:wrap;gap:8px 32px;margin:16px 0 0}
+#panou dt{font-size:14px}
+#panou dd{margin:0;font-size:26px;line-height:1.15;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums}
+#panou dd small{font-size:15px;font-weight:500;font-stretch:100%}
+#inchide{position:absolute;right:max(6px,calc(4vw - 10px));top:10px;width:48px;height:48px}
+#inchide:focus-visible{outline-color:var(--adanc)}
+#inchide svg{width:20px;height:20px;display:block;margin:auto}
+
+footer{flex:none;background:var(--adanc);color:var(--deschis);padding-bottom:var(--jos);z-index:5}
+#orase{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 max(4px,calc(4vw - 12px))}
+#orase button{text-align:left;padding:11px 4px 12px 10px;min-height:60px;display:flex;flex-direction:column}
+#orase strong{font-size:15px;line-height:1.25;font-weight:700}
+#orase time{font-size:19px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
+#orase span{display:none}
+#orase [aria-pressed=true]{background:var(--deschis);color:var(--adanc)}
+#orase [aria-pressed=true]:focus-visible{outline-color:var(--adanc)}
+
+.intro header,.intro #zoom,.intro #pini{opacity:0}
+.intro #pini *,.intro header *,.intro #zoom *{pointer-events:none}
+header,#zoom{transition:opacity .6s}
+
+@media(min-width:760px){
+  #panou{right:auto;left:4vw;bottom:24px;width:400px;padding:22px 24px 24px}
+  #inchide{right:8px}
+  #orase button{padding:14px 12px 16px}
+  #orase strong{font-size:20px}
+  #orase span{display:block;order:3;font-size:14px;line-height:1.35;margin-top:4px}
+  .mesaj{font-size:24px;line-height:60px}.mesaj b{font-size:32px}
+}
+@media(max-height:480px){h1{font-size:30px}#orase span{display:none}.mesaj{line-height:40px}}
+@media(prefers-reduced-motion:reduce){#banda{animation:none;width:auto}.mesaj{white-space:normal;flex-wrap:wrap;line-height:1.3;padding:10px 16px}.mesaj i,.grup+.grup,.mesaj+.mesaj{display:none}.pin svg,header,#zoom{transition:none}}
+#verif{position:absolute;z-index:9;left:0;right:0;top:0;background:#fff;color:#111;padding:12px 16px;font-size:15px;white-space:pre-line}
+</style>
+</head>
+<body class="intro">
+<button id="burtiera" type="button" aria-pressed="false" aria-label="Oprește sau pornește burtiera"><div id="banda" aria-hidden="true"></div></button>
+<p class="ascuns" id="citit"></p>
+<main id="scena">
+  <canvas id="harta" aria-hidden="true"></canvas>
+  <div id="pini"></div>
+  <header><div id="nume"><h1 id="titlu">Pulverizare</h1></div><a id="bilete" hidden target="_blank" rel="noopener">Bilete</a></header>
+  <div id="zoom"><button type="button" id="minus" aria-label="Micșorează harta">−</button><button type="button" id="plus" aria-label="Mărește harta">+</button><button type="button" id="lume">Toată harta</button></div>
+  <section id="panou" hidden aria-live="polite">
+    <h2 id="oras"></h2><p id="rol"></p><p id="text"></p>
+    <dl><div><dt>Ora locală acum</dt><dd id="acum"></dd></div><div id="bcortina"><dt>Când începe spectacolul, aici e</dt><dd id="cortina"></dd></div></dl>
+    <button type="button" id="inchide" aria-label="Închide"><svg viewBox="0 0 20 20"><path d="M2 2l16 16M18 2L2 18" stroke="currentColor" stroke-width="3.5"/></svg></button>
+  </section>
+</main>
+<footer><nav id="orase" aria-label="Personaje"></nav></footer>
+
+<script src="comun.js"></script>
+<script src="personaje.js"></script>
+<script>
+/* spectacol.js se ia mereu proaspăt, ca o dată schimbată să apară imediat */
+{const s=document.createElement("script");s.src="spectacol.js?"+Date.now();s.onload=s.onerror=porneste;document.head.append(s)}
+
+function porneste(){
+const $=id=>document.getElementById(id), val=(n,d="")=>String(window[n]??d).trim();
+const lin=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const P=(window.PERSONAJE||[]).map(p=>({...p,xy:HARTA.xy(p.lon,p.lat)}));
+const USCAT="#3f72cf",FOND="#0a1c4a",DESCHIS="#cfe0ff",GALBEN="#ffe04a";
+
+$("titlu").textContent=document.title=val("TITLU","Pulverizare");
+if(/^https?:\/\//.test(val("LINK_BILETE"))){$("bilete").href=val("LINK_BILETE");$("bilete").hidden=false}
+
+/* ---------- Burtiera ---------- */
+const {bune,gresite}=citesteDate(window.REPREZENTATII), durata=(+val("DURATA_MINUTE",90)||0)*6e4;
+const fmt=(o,tz)=>new Intl.DateTimeFormat("ro-RO",{timeZone:tz||ORA_RO,hourCycle:"h23",...o});
+const ora=(t,tz)=>fmt({hour:"2-digit",minute:"2-digit"},tz).format(t);
+const urmatoarea=()=>bune.find(d=>d.t+durata>Date.now());
+const zile=n=>n==1?"1 zi":n%100==0||n%100>=20?n+" de zile":n+" zile";
+const doi=n=>String(n).padStart(2,"0");
+let cheie="",lat=0;
+function mesaj(){
+  const d=urmatoarea(); if(!d)return{k:"0",txt:[val("FARA_DATE")],c:""};
+  const cand=fmt({weekday:"long",day:"numeric",month:"long"}).format(d.t)+", ora "+ora(d.t)+(d.loc?", "+d.loc:""), r=Math.floor((d.t-Date.now())/1e3);
+  if(r<0)return{k:"j"+d.t,txt:["Spectacolul se joacă chiar acum",d.loc].filter(Boolean),c:""};
+  const z=Math.floor(r/86400),c=(z?zile(z)+" ":"")+doi(Math.floor(r/3600)%24)+":"+doi(Math.floor(r/60)%60)+":"+doi(r%60);
+  return{k:d.t+"z"+z,txt:["Următoarea reprezentație în",cand],c,citit:`Următoarea reprezentație: ${cand}. Mai sunt ${z?zile(z)+" și ":""}${Math.floor(r/3600)%24} ore.`};
+}
+function burtiera(fortat){
+  const m=mesaj();
+  if(m.k!=cheie||fortat){
+    cheie=m.k;
+    const unul=()=>{const s=document.createElement("div");s.className="mesaj";m.txt.forEach((t,i)=>{const e=document.createElement("span");e.textContent=t;s.append(e);if(i==0&&m.c)s.append(document.createElement("b"));s.append(document.createElement("i"))});return s};
+    const g=document.createElement("div");g.className="grup";g.append(unul());$("banda").replaceChildren(g);
+    document.querySelectorAll("#banda b").forEach(b=>b.textContent=m.c);
+    const w=g.offsetWidth||600,n=Math.max(1,Math.ceil(innerWidth/w));
+    for(let i=1;i<n;i++)g.append(unul());
+    $("banda").append(g.cloneNode(true));$("banda").style.animationDuration=w*n/70+"s";
+    $("citit").textContent=m.citit||m.txt.join(". ");
+  }
+  document.querySelectorAll("#banda b").forEach(b=>b.textContent=m.c);
+}
+$("burtiera").onclick=e=>{const b=e.currentTarget;b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!="true")};
+if(location.protocol=="file:"||location.hash=="#verifica"){ if(gresite.length){const v=document.createElement("div");v.id="verif";v.textContent="În spectacol.js nu înțeleg aceste rânduri:\n"+gresite.join("\n")+"\nFormatul corect: 16.01.2027 19:00 | Locul";$("scena").append(v);v.onclick=()=>v.remove()} }
+
+/* ---------- Personaje ---------- */
+const PIN='<svg viewBox="0 0 30 40" aria-hidden="true"><path d="M0 0h30v30h-9l-6 10-6-10H0z" fill="#0a1c4a" stroke="#cfe0ff" stroke-width="4" paint-order="stroke"/><path d="M4.3 4.3h21.4v21.4H4.3z" fill="#ffe04a"/><path d="M8.6 8.6h12.8v12.8H8.6z" fill="#0a1c4a"/></svg>';
+P.forEach((p,i)=>{
+  const b=document.createElement("button");b.type="button";b.className="pin "+(p.eticheta=="stanga"?"stanga":"dreapta");b.innerHTML=PIN+"<span></span>";b.lastChild.textContent=p.oras;b.setAttribute("aria-label",p.oras+": "+p.rol);b.onclick=()=>alege(i);p.pin=b;$("pini").append(b);
+  const o=document.createElement("button");o.type="button";o.setAttribute("aria-pressed",false);o.innerHTML="<strong></strong><time></time><span></span>";o.children[0].textContent=p.oras;o.children[2].textContent=p.rol;o.onclick=()=>ales==i?inchide():alege(i);p.but=o;$("orase").append(o);
+});
+let ales=-1;
+function ceasuri(){
+  const t=Date.now();P.forEach(p=>{const s=ora(t,p.ora),e=p.but.children[1];if(e.textContent!=s)e.textContent=s});
+  if(ales<0)return; const p=P[ales],d=urmatoarea();
+  $("acum").textContent=ora(t,p.ora);$("bcortina").hidden=!d;
+  if(d){$("cortina").textContent=ora(d.t,p.ora)+" ";const s=document.createElement("small");s.textContent=fmt({weekday:"long"},p.ora).format(d.t);$("cortina").append(s)}
+}
+function marcheaza(){P.forEach((p,i)=>{p.pin.classList.toggle("ales",i==ales);p.but.setAttribute("aria-pressed",i==ales)})}
+function alege(i){
+  if(intro)gataIntro();
+  ales=i;const p=P[i];$("oras").textContent=p.oras;$("rol").textContent=p.rol;$("text").textContent=(p.text||"").trim();
+  $("panou").hidden=false;marcheaza();ceasuri();
+  const z=liber(),s=Math.max(V.s,mic()?6.5:9);zboara({s,x:p.xy[0]-(z.cx-W/2)/s,y:p.xy[1]-(z.cy+20-H/2)/s});
+}
+function inchide(v){const b=ales>=0&&P[ales].but;ales=-1;$("panou").hidden=true;marcheaza();if(v!==false)zboara(acasa());if(b&&document.activeElement==document.body)b.focus({preventScroll:true})}
+$("inchide").onclick=()=>inchide();
+addEventListener("keydown",e=>{if(e.key=="Escape"&&ales>=0)inchide()});
+
+/* ---------- Harta ---------- */
+const cv=$("harta"),g=cv.getContext("2d");let W=0,H=0,D=1,V={s:1,x:180,y:80},murdar=true,zbor=null,intro=null;
+const mic=()=>W<760;
+/* partea de ecran neacoperită de titlu sau de panou */
+function liber(){
+  const sus=document.querySelector("header").offsetHeight+6;let st=0,jos=H-(mic()?64:20);
+  if(ales>=0){if(mic())jos=H-$("panou").offsetHeight;else st=$("panou").offsetWidth+W*.04}
+  return{l:st,t:sus,w:W-st,h:Math.max(80,jos-sus),cx:st+(W-st)/2,cy:(sus+Math.max(sus+80,jos))/2};
+}
+const incadreaza=(x0,x1,y0,y1)=>{const z=liber(),s=Math.min(z.w/(x1-x0),z.h/(y1-y0));return{s,x:(x0+x1)/2-(z.cx-W/2)/s,y:(y0+y1)/2-(z.cy-H/2)/s}};
+const lume=()=>incadreaza(0,HARTA.W,0,HARTA.H);
+/* pe telefon pornim de la zona cu cele 4 orașe; restul lumii e la o mișcare de deget */
+const acasa=()=>mic()&&P.length?incadreaza(Math.min(...P.map(p=>p.xy[0]))-14,Math.max(...P.map(p=>p.xy[0]))+14,14,HARTA.H-18):lume();
+const limite=v=>{v.s=Math.min(40,Math.max(lume().s*.9,v.s));v.x=Math.min(HARTA.W,Math.max(0,v.x));v.y=Math.min(HARTA.H,Math.max(0,v.y));return v};
+const usor=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function zboara(c,ms=900){c=limite(c);if(lin){V=c;murdar=true;return}zbor={a:{...V},b:c,t0:performance.now(),ms}}
+function masoara(){const r=$("scena").getBoundingClientRect();W=r.width;H=r.height;D=Math.min(devicePixelRatio||1,2.5);cv.width=Math.round(W*D);cv.height=Math.round(H*D);murdar=true}
+
+function deseneaza(){
+  g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);g.fillStyle=USCAT;
+  const l=HARTA.C*V.s,m=l*(l<5?.84:.88),ox=W/2-V.x*V.s,oy=H/2-V.y*V.s;
+  for(const c of HARTA.cel){const x=c[0]*V.s+ox,y=c[1]*V.s+oy;if(x>-l&&y>-l&&x<W&&y<H)g.fillRect(x,y,m,m)}
+  $("pini").classList.toggle("mici",V.s<1.7);
+  P.forEach(p=>{p.pin.style.transform=`translate(${p.xy[0]*V.s+ox}px,${p.xy[1]*V.s+oy}px)`});
+}
+
+/* ---------- Intro: codul QR se pulverizează în harta lumii ---------- */
+function pregatesteIntro(t0=performance.now()){
+  let sam=7;const alea=()=>(sam=sam*16807%2147483647)/2147483647;
+  let q;try{q=codQR(val("ADRESA_SITE")||location.href.split(/[?#]/)[0])}catch(e){try{q=codQR(location.hostname||"harta")}catch(e){return}}
+  const lat=Math.min(W*.9,H*.85,520),M=3,u=lat/(q.n+2*M),x0=(W-lat)/2+M*u,y0=(H-lat)/2+M*u;V=lume();
+  const neg=[];for(let y=-M;y<q.n+M;y++)for(let x=-M;x<q.n+M;x++)if(!q.m[y]?.[x]&&!q.inOchi(x,y))neg.push([x,y]);
+  const k=Math.ceil(Math.sqrt(HARTA.cel.length/neg.length)),su=u/k,bob=[];
+  for(const[x,y]of neg)for(let i=0;i<k;i++)for(let j=0;j<k;j++)bob.push([x0+x*u+i*su,y0+y*u+j*su]);
+  for(let i=bob.length-1;i>0;i--){const j=alea()*(i+1)|0;[bob[i],bob[j]]=[bob[j],bob[i]]}
+  /* stânga codului merge spre stânga hărții, ca norul să se deschidă, nu să se încurce */
+  const n=HARTA.cel.length,a=bob.slice(0,n).sort((p,r)=>p[0]-r[0]),c=HARTA.cel.slice().sort((p,r)=>p[0]-r[0]),B=40,f=[];
+  for(let i=0;i<B;i++){const s=i*n/B|0,e=(i+1)*n/B|0,aa=a.slice(s,e).sort((p,r)=>p[1]-r[1]),cc=c.slice(s,e).sort((p,r)=>p[1]-r[1]);aa.forEach((p,j)=>f.push([p,cc[j],alea()*.42,(alea()-.5)*130,(alea()-.5)*130]))}
+  bob.slice(n).forEach(p=>f.push([p,null,alea()*.42,(alea()-.5)*300,(alea()-.5)*300]));
+  /* fiecare „ochi” zboară la orașul cel mai apropiat: stânga sus Lyon, dreapta sus București… */
+  const ordine=[0,2,1,3];
+  intro={f,su,u,ochi:q.ochi.map((o,i)=>({x:x0+o[0]*u,y:y0+o[1]*u,l:o[2]*u,n:o[2],p:P[ordine[i]]})),t0};
+}
+const TINE=1000,ZBOR=2100;
+function deseneazaIntro(t){
+  g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);
+  const tt=Math.max(0,Math.min(1,(t-intro.t0-TINE)/ZBOR)),ox=W/2-V.x*V.s,oy=H/2-V.y*V.s,m=HARTA.C*V.s*(HARTA.C*V.s<5?.84:.88),su=intro.su,km=usor(tt),c3=(a,b)=>Math.round(a+(b-a)*km);
+  g.fillStyle=`rgb(${c3(207,63)},${c3(224,114)},${c3(255,207)})`;
+  for(const[p,c,d,dx,dy]of intro.f){
+    const e=Math.max(0,Math.min(1,(tt-d)/.58)),k=usor(e),a=Math.sin(Math.PI*k);
+    if(c){const l=k?su+(m-su)*k:su+.4;g.fillRect(p[0]+(c[0]*V.s+ox-p[0])*k+dx*a,p[1]+(c[1]*V.s+oy-p[1])*k+dy*a,l,l)}
+    else{const l=k?su*(1-k):su+.4;if(l>.1)g.fillRect(p[0]+dx*k,p[1]+dy*k,l,l)}
+  }
+  const k=usor(Math.max(0,Math.min(1,(tt-.1)/.9)));
+  for(const o of intro.ochi){if(!o.p)continue;
+    const l=o.l+(30-o.l)*k,x=o.x+(o.p.xy[0]*V.s+ox-15-o.x)*k,y=o.y+(o.p.xy[1]*V.s+oy-40-o.y)*k,r=l/o.n,r2=r+(30/7-r)*k;
+    g.fillStyle=DESCHIS;g.fillRect(x-2*k,y-2*k,l+4*k,l+4*k);g.fillStyle=FOND;g.fillRect(x,y,l,l);g.fillStyle=GALBEN;g.fillRect(x+r2,y+r2,l-2*r2,l-2*r2);g.fillStyle=FOND;g.fillRect(x+2*r2,y+2*r2,l-4*r2,l-4*r2);
+  }
+  if(tt>=1)gataIntro();
+}
+function gataIntro(){intro=null;document.body.classList.remove("intro");murdar=true;if(mic()&&ales<0)setTimeout(()=>ales<0&&!atins&&zboara(acasa(),1300),350)}
+
+/* ---------- Degete, mouse, rotiță ---------- */
+const pt=new Map();let atins=false,drum=0;
+const langa=(x,y,f)=>{const s=V.s,n=limite({s:s*f,x:V.x,y:V.y}).s;V=limite({s:n,x:V.x+(x-W/2)*(1/s-1/n),y:V.y+(y-H/2)*(1/s-1/n)});murdar=true};
+const loc=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.onpointerdown=e=>{if(intro){gataIntro();return}atins=true;zbor=null;if(!pt.size)drum=0;pt.set(e.pointerId,loc(e));try{cv.setPointerCapture(e.pointerId)}catch(_){}};
+cv.onpointermove=e=>{
+  const v=pt.get(e.pointerId);if(!v)return;const n=loc(e),alt=[...pt].find(([i])=>i!=e.pointerId)?.[1];
+  const dx=n[0]-v[0],dy=n[1]-v[1];drum+=Math.abs(dx)+Math.abs(dy);
+  if(alt){const a=Math.hypot(v[0]-alt[0],v[1]-alt[1]),b=Math.hypot(n[0]-alt[0],n[1]-alt[1]);V=limite({s:V.s,x:V.x-dx/2/V.s,y:V.y-dy/2/V.s});if(a>0)langa((n[0]+alt[0])/2,(n[1]+alt[1])/2,b/a)}
+  else V=limite({s:V.s,x:V.x-dx/V.s,y:V.y-dy/V.s});
+  pt.set(e.pointerId,n);murdar=true};
+cv.onpointerup=cv.onpointercancel=e=>{if(pt.delete(e.pointerId)&&!pt.size&&e.type=="pointerup"&&drum<8&&ales>=0)inchide(false)};
+cv.addEventListener("wheel",e=>{e.preventDefault();if(intro)return;zbor=null;atins=true;langa(...loc(e),Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.006))},{passive:false});
+const buton=f=>{const z=liber(),s=limite({...V,s:V.s*f}).s,d=1/V.s-1/s;atins=true;zboara({s,x:V.x+(z.cx-W/2)*d,y:V.y+(z.cy-H/2)*d},350)};
+$("plus").onclick=()=>buton(1.8);$("minus").onclick=()=>buton(1/1.8);
+$("lume").onclick=()=>{atins=true;if(ales>=0)inchide(false);zboara(lume())};
+
+/* ---------- Pornire ---------- */
+masoara();burtiera();ceasuri();setInterval(()=>{burtiera();ceasuri()},1000);
+document.fonts?.ready.then(()=>burtiera(true));
+let vechi=innerWidth;
+new ResizeObserver(()=>{const w=W,h=H,z=$("scena").getBoundingClientRect();if(z.width==w&&z.height==h)return;masoara();if(intro){pregatesteIntro(intro.t0);return}zbor=null;if(ales>=0)alege(ales);else if(!atins||W!=w)V=limite(acasa());if(innerWidth!=vechi){vechi=innerWidth;burtiera(true)}}).observe($("scena"));
+if(lin){V=acasa();document.body.classList.remove("intro")}else{pregatesteIntro();if(!intro){V=acasa();document.body.classList.remove("intro")}}
+(function bucla(t){
+  if(intro)deseneazaIntro(t);
+  else{if(zbor){const k=Math.min(1,(t-zbor.t0)/zbor.ms),e=usor(Math.max(0,k)),{a,b}=zbor,s=a.s*Math.pow(b.s/a.s,e),q=Math.abs(b.s-a.s)<1e-6?e:(1/a.s-1/s)/(1/a.s-1/b.s);V={s,x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q};murdar=true;if(k>=1)zbor=null}
+    if(murdar){murdar=false;deseneaza()}}
+  requestAnimationFrame(bucla)
+})(performance.now());
+}
+</script>
+</body>
+</html>
