@@ -10,19 +10,19 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#dfe5f0;color:#0a1c4a;font:400 16px/1.4 Archivo,"Helvetica Neue",Arial,sans-serif}
-form{background:#050f2b;color:#fff;padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+body{margin:0;background:#0c140f;color:#020a05;font:400 16px/1.4 Archivo,"Helvetica Neue",Arial,sans-serif}
+form{background:#000;color:#fff;padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:end}
 label{flex:1 1 280px;font-size:14px}
 input{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;padding:10px 12px;border:0;min-height:44px}
-button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border:0;background:#ffe04a;color:#050f2b;cursor:pointer}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border:0;background:#39ff7a;color:#000;cursor:pointer}
 button:disabled{opacity:.45;cursor:default}
 #nota{flex-basis:100%;margin:0;font-size:15px}
-:focus-visible{outline:3px solid #3f72cf;outline-offset:2px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #afis{display:block;width:min(calc(100% - 32px),860px);height:auto;margin:24px auto}
 svg text{font-family:Archivo,"Helvetica Neue",Arial,sans-serif}
 #cod{display:none}
 @page{size:A3 portrait;margin:0}
-@media print{form{display:none}html,body{width:297mm;height:420mm;overflow:hidden;background:#0a1c4a}#afis{width:297mm;height:420mm;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{form{display:none}html,body{width:297mm;height:420mm;overflow:hidden;background:#020a05}#afis{width:297mm;height:420mm;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -38,7 +38,7 @@ svg text{font-family:Archivo,"Helvetica Neue",Arial,sans-serif}
 <script src="comun.js"></script><script src="personaje.js"></script><script src="spectacol.js"></script>
 <script>
 {
-const $=id=>document.getElementById(id),val=n=>String(window[n]||"").trim(),D="#cfe0ff",I="#0a1c4a",U="#3f72cf",G="#ffe04a";
+const $=id=>document.getElementById(id),val=n=>String(window[n]||"").trim(),D="#7dffa6",I="#020a05",U="#12743a",G="#e6ffec";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";"),f=x=>+x.toFixed(3);
 const dr=(x,y,w,h=w)=>`M${f(x)} ${f(y)}h${f(w)}v${f(h)}h${f(-w)}z`;
 const alea=(s=>()=>(s=s*16807%2147483647)/2147483647);
@@ -49,6 +49,8 @@ function qrSvg(q,x,y,l){
   q.ochi.forEach(([a,b,n])=>o+=dr(x+(a+1)*u,y+(b+1)*u,(n-2)*u));
   return`<path d="${o}" fill="${G}"/><path d="${d}" fill="${I}"/>`;
 }
+/* cercurile și gradațiile de radar, cu centrul în codul QR */
+const radar=(x,y)=>{let s="";for(let r=40;r<=320;r+=40)s+=`<circle r="${r}"/>`;for(let a=0;a<360;a+=30)s+=`<path d="M0 0V-340" transform="rotate(${a})"/>`;for(let a=0;a<360;a+=3)s+=`<path d="M0 ${a%15?-157.5:-155}V-160" transform="rotate(${a})"/>`;return`<g transform="translate(${x} ${f(y)})" fill="none" stroke="#1fae57" stroke-width=".4" stroke-opacity=".6">${s}</g>`};
 const rupe=(s,n)=>s.split(" ").reduce((a,w)=>{const u=a[a.length-1];if((u+" "+w).trim().length<=n)a[a.length-1]=(u+" "+w).trim();else a.push(w);return a},[""]);
 function adresa(){const v=$("adresa").value.trim();return/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(v)?v:""}
 function deseneaza(){
@@ -65,9 +67,9 @@ function deseneaza(){
   let pini="";(window.PERSONAJE||[]).forEach(p=>{
     const[lx,ly]=HARTA.xy(p.lon,p.lat),x=lx*S,y=my+ly*S,k=11,rol=rupe(p.rol,p.oras=="Lyon"?30:26),lat=Math.max(p.oras.length*3.5,...rol.map(r=>r.length*1.83))+5,st=p.lon<10,jos=!st&&x+k+lat>291,inal=8.5+rol.length*4.1,bx=jos?291-lat:st?x-k/2-1-lat:x+k/2+1,by=jos?y+2:y-k*1.33;
     const tx=bx+2.5;
-    pini+=`<path d="${dr(bx,by,lat,inal)}" fill="${D}"/><text fill="${I}" x="${f(tx)}" y="${f(by+6)}" font-size="5.6" font-weight="800" style="font-stretch:112%">${esc(p.oras)}</text>`+rol.map((r,i)=>`<text fill="${I}" x="${f(tx)}" y="${f(by+10.6+i*4.1)}" font-size="3.5" font-weight="500">${esc(r)}</text>`).join("")+
+    pini+=`<path d="${dr(bx,by,lat,inal)}" fill="${I}" stroke="${D}" stroke-width=".35"/><text fill="${D}" x="${f(tx)}" y="${f(by+6)}" font-size="5.6" font-weight="800" style="font-stretch:112%">${esc(p.oras)}</text>`+rol.map((r,i)=>`<text fill="${D}" x="${f(tx)}" y="${f(by+10.6+i*4.1)}" font-size="3.5" font-weight="500">${esc(r)}</text>`).join("")+
     `<g transform="translate(${f(x-k/2)} ${f(y-k*4/3)}) scale(${k/30})"><path d="M0 0h30v30h-9l-6 10-6-10H0z" fill="${I}" stroke="${D}" stroke-width="4" paint-order="stroke"/><path d="M4.3 4.3h21.4v21.4H4.3z" fill="${G}"/><path d="M8.6 8.6h12.8v12.8H8.6z" fill="${I}"/></g>`});
-  $("afis").innerHTML=`<path d="M0 0h297v420H0z" fill="${I}"/><path d="${h}" fill="${U}"/>${praf.map((d,i)=>`<path d="${d}" fill="${["#b3cbf7","#8fb0ec","#6892de",U][i]}"/>`).join("")}<path d="${coltz}" fill="${D}"/><path d="${dr(lin[0],lin[1],lin[2])}" fill="${D}"/><text id="t" fill="${D}" x="16" y="47" font-size="40" font-weight="800" style="font-stretch:118%;letter-spacing:-.025em">${esc(val("TITLU"))}</text>${qrSvg(q,X,Y,L)}${pini}`+(bun?"":`<g transform="rotate(-18 148 180)"><path d="M-40 162h380v36H-40z" fill="#fff"/><text fill="${I}" x="148" y="189" font-size="26" font-weight="800" text-anchor="middle">Cod de probă</text></g>`);
+  $("afis").innerHTML=`<path d="M0 0h297v420H0z" fill="${I}"/><path d="${h}" fill="${U}"/>${radar(148.5,Y+L/2)}${praf.map((d,i)=>`<path d="${d}" fill="${["#5fe08a","#3fb868","#259550",U][i]}"/>`).join("")}<path d="${coltz}" fill="${D}"/><path d="${dr(lin[0],lin[1],lin[2])}" fill="${D}"/><text id="t" fill="${D}" x="16" y="47" font-size="40" font-weight="800" style="font-stretch:118%;letter-spacing:-.025em">${esc(val("TITLU"))}</text>${qrSvg(q,X,Y,L)}${pini}`+(bun?"":`<g transform="rotate(-18 148 180)"><path d="M-40 162h380v36H-40z" fill="#fff"/><text fill="${I}" x="148" y="189" font-size="26" font-weight="800" text-anchor="middle">Cod de probă</text></g>`);
   const t=$("t"),b=t.getBBox();if(b.width){const k=Math.min(50,40*265/b.width);t.setAttribute("font-size",k);t.setAttribute("x",(297-b.width*k/40)/2)}
 }
 $("adresa").value=val("ADRESA_SITE");$("adresa").oninput=deseneaza;
