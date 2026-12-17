@@ -44,9 +44,11 @@ h1{margin:0;font-size:clamp(38px,11vw,64px);line-height:1.05;font-weight:800;fon
 #zoom :focus-visible,footer :focus-visible{outline-offset:-3px}
 
 #radar{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;transition:opacity .8s}
-#radar svg{position:absolute;left:50%;top:50%;width:calc(var(--r)*2px);height:calc(var(--r)*2px);transform:translate(-50%,-50%)}
+#radar svg,#raza{left:var(--cx,50%);top:var(--cy,50%);transition:left .9s cubic-bezier(.65,0,.35,1),top .9s cubic-bezier(.65,0,.35,1)}
+#radar svg{position:absolute;width:calc(var(--r)*2px);height:calc(var(--r)*2px);transform:translate(-50%,-50%)}
 /* raza e desenată mică și mărită din transform, ca să nu încarce telefoanele */
-#raza{position:absolute;left:50%;top:50%;width:400px;height:400px;margin:-200px;border-radius:50%;background:conic-gradient(rgba(57,255,122,0) 270deg,rgba(57,255,122,.1) 320deg,rgba(57,255,122,.42) 359deg,rgba(57,255,122,0) 360deg);will-change:transform;animation:roata 7s linear infinite}
+#raza{position:absolute;width:400px;height:400px;margin:-200px;border-radius:50%;background:conic-gradient(rgba(57,255,122,0) 270deg,rgba(57,255,122,.1) 320deg,rgba(57,255,122,.42) 359deg,rgba(57,255,122,0) 360deg);will-change:transform;animation:roata 7s linear infinite}
+.oprit #raza{animation-play-state:paused}
 @keyframes roata{from{transform:scale(var(--k)) rotate(0)}to{transform:scale(var(--k)) rotate(360deg)}}
 .ecou{position:absolute;left:-1px;top:0;width:50px;height:50px;border:2px solid var(--aprins);border-radius:50%;opacity:0;pointer-events:none}
 
@@ -113,7 +115,7 @@ header,#zoom{transition:opacity .6s}
   <div id="zoom"><button type="button" id="minus" aria-label="Micșorează harta">−</button><button type="button" id="plus" aria-label="Mărește harta">+</button><button type="button" id="lume">Toată harta</button></div>
   <section id="panou" hidden aria-live="polite">
     <h2 id="oras"></h2><p id="rol"></p><p id="text"></p>
-    <dl><div><dt>Ora locală acum</dt><dd id="acum"></dd></div><div id="bcortina"><dt>Când începe spectacolul, aici e</dt><dd id="cortina"></dd></div></dl>
+    <dl><div><dt>Ora locală acum</dt><dd id="acum"></dd></div><div id="bcortina" style="display:none"><dt>Când începe spectacolul, aici e</dt><dd id="cortina"></dd></div></dl>
     <button type="button" id="inchide" aria-label="Închide"><svg viewBox="0 0 20 20"><path d="M2 2l16 16M18 2L2 18" stroke="currentColor" stroke-width="3.5"/></svg></button>
   </section>
 </main>
@@ -174,9 +176,11 @@ function alege(i){
   if(intro)gataIntro();
   ales=i;const p=P[i];$("oras").textContent=p.oras;$("rol").textContent=p.rol;$("text").textContent=(p.text||"").trim();
   $("panou").hidden=false;marcheaza();ceasuri();
-  const z=liber(),s=Math.max(V.s,mic()?6.5:9);zboara({s,x:p.xy[0]-(z.cx-W/2)/s,y:p.xy[1]-(z.cy+20-H/2)/s});
+  mutaRadar();
+  /* +34: vârful pin-ului e sub cap, iar capul trebuie să cadă în centrul radarului */
+  const s=Math.max(V.s,mic()?6.5:9);zboara({s,x:p.xy[0]-(C.x-W/2)/s,y:p.xy[1]-(C.y+34-H/2)/s});
 }
-function inchide(v){const b=ales>=0&&P[ales].but;ales=-1;$("panou").hidden=true;marcheaza();if(v!==false)zboara(acasa());if(b&&document.activeElement==document.body)b.focus({preventScroll:true})}
+function inchide(v){const b=ales>=0&&P[ales].but;ales=-1;$("panou").hidden=true;marcheaza();mutaRadar();if(v!==false)zboara(acasa());if(b&&document.activeElement==document.body)b.focus({preventScroll:true})}
 $("inchide").onclick=()=>inchide();
 addEventListener("keydown",e=>{if(e.key=="Escape"&&ales>=0)inchide()});
 
@@ -196,7 +200,14 @@ const acasa=()=>mic()&&P.length?incadreaza(Math.min(...P.map(p=>p.xy[0]))-14,Mat
 const limite=v=>{v.s=Math.min(40,Math.max(lume().s*.9,v.s));v.x=Math.min(HARTA.W,Math.max(0,v.x));v.y=Math.min(HARTA.H,Math.max(0,v.y));return v};
 const usor=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function zboara(c,ms=900){c=limite(c);if(lin){V=c;murdar=true;return}zbor={a:{...V},b:c,t0:performance.now(),ms}}
-function masoara(){const r=$("scena").getBoundingClientRect();W=r.width;H=r.height;const R=Math.hypot(W,H)/2;$("radar").style.setProperty("--r",R);$("radar").style.setProperty("--k",R/200);D=Math.min(devicePixelRatio||1,2.5);cv.width=Math.round(W*D);cv.height=Math.round(H*D);murdar=true}
+function masoara(){const r=$("scena").getBoundingClientRect();W=r.width;H=r.height;const R=Math.hypot(W,H)*.56;$("radar").style.setProperty("--r",R);$("radar").style.setProperty("--k",R/200);D=Math.min(devicePixelRatio||1,2.5);cv.width=Math.round(W*D);cv.height=Math.round(H*D);murdar=true;mutaRadar()}
+/* centrul radarului: mijlocul hărții vizibile; cu un personaj deschis raza se oprește, iar pin-ul stă fix în centru */
+let C={x:0,y:0};
+function mutaRadar(){
+  const p=$("panou"),a=ales>=0,st=a&&!mic()&&W<1000?p.offsetWidth+W*.04:0;
+  C={x:st+(W-st)/2,y:(H-(a&&mic()?p.offsetHeight:0))/2};
+  const s=$("radar").style;s.setProperty("--cx",C.x+"px");s.setProperty("--cy",C.y+"px");$("radar").classList.toggle("oprit",a);
+}
 
 function deseneaza(){
   g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);g.fillStyle=USCAT;
@@ -249,7 +260,7 @@ for(let a=0;a<360;a+=5)s+=`<path d="M0 ${a%15?-294:-288}V-306" transform="rotate
 let unghi=0;
 function ecouri(){
   const an=$("raza").getAnimations?.()[0];if(!an)return;const u=(an.currentTime%7000)/7000*360,ox=W/2-V.x*V.s,oy=H/2-V.y*V.s;
-  for(const p of P){const a=(Math.atan2(p.xy[0]*V.s+ox-W/2,H/2-(p.xy[1]*V.s+oy))*180/Math.PI+360)%360;
+  for(const p of P){const a=(Math.atan2(p.xy[0]*V.s+ox-C.x,C.y-(p.xy[1]*V.s+oy))*180/Math.PI+360)%360;
     if(unghi<=u?a>unghi&&a<=u:a>unghi||a<=u)p.pin.firstChild.animate([{transform:"scale(.5)",opacity:1},{transform:"scale(2.1)",opacity:0}],{duration:1500,easing:"ease-out"})}
   unghi=u;
 }
