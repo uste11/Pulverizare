@@ -18,16 +18,17 @@ body{background:var(--fond);color:var(--deschis);font:400 16px/1.4 Archivo,"Helv
 button,a{font:inherit;color:inherit;touch-action:manipulation}
 button{border:0;background:none;padding:0;cursor:pointer;border-radius:0}
 :focus-visible{outline:3px solid var(--galben);outline-offset:2px}
-.ascuns{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-#burtiera{flex:none;background:var(--adanc);padding-top:var(--sus);overflow:hidden;display:block;width:100%;text-align:left;position:relative;z-index:5}
-#banda{display:flex;width:max-content;animation:curge 30s linear infinite;will-change:transform}
-#burtiera[aria-pressed=true] #banda{animation-play-state:paused}
-.grup{display:flex;flex:none}
-.mesaj{flex:none;display:flex;align-items:center;white-space:nowrap;font-size:20px;line-height:52px;font-weight:700;font-stretch:112%;font-variant-numeric:tabular-nums}
-.mesaj b{font-weight:800;font-size:26px;margin-left:.4em;color:var(--galben)}
-.mesaj i{flex:none;width:14px;height:14px;margin:0 22px;border:3px solid var(--deschis);background:linear-gradient(var(--deschis),var(--deschis)) center/4px 4px no-repeat}
-@keyframes curge{to{transform:translateX(-50%)}}
+#eta{flex:none;position:relative;z-index:5;background:var(--adanc);padding:calc(10px + var(--sus)) max(16px,4vw) 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px clamp(16px,4vw,44px)}
+#eta .semn{font-size:clamp(26px,7.6vw,40px);line-height:1;font-weight:800;font-stretch:118%;letter-spacing:-.02em}
+#ceas{display:flex;gap:clamp(14px,4.4vw,30px);margin:0}
+#ceas div{display:flex;flex-direction:column-reverse}
+#ceas dd{margin:0;font-size:clamp(30px,8.8vw,46px);line-height:1;font-weight:800;font-stretch:108%;font-variant-numeric:tabular-nums;color:var(--galben)}
+#ceas dt{font-size:13px;line-height:1.2;margin-top:3px}
+#cand{flex:1 1 260px;margin:0;font-size:16px;line-height:1.35;font-weight:500}
+#cand strong{display:block;font-weight:700}
+#eta.fara #cand{font-size:20px;font-weight:700}
+#eta.fara .semn,#eta [hidden]{display:none}
 
 #scena{flex:1;position:relative;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
@@ -86,16 +87,18 @@ header,#zoom{transition:opacity .6s}
   #orase button{padding:14px 12px 16px}
   #orase strong{font-size:20px}
   #orase span{display:block;order:3;font-size:14px;line-height:1.35;margin-top:4px}
-  .mesaj{font-size:24px;line-height:60px}.mesaj b{font-size:32px}
 }
-@media(max-height:480px){h1{font-size:30px}#orase span{display:none}.mesaj{line-height:40px}}
-@media(prefers-reduced-motion:reduce){#banda{animation:none;width:auto}.mesaj{white-space:normal;flex-wrap:wrap;line-height:1.3;padding:10px 16px}.mesaj i,.grup+.grup,.mesaj+.mesaj{display:none}.pin svg,header,#zoom{transition:none}}
+@media(max-height:480px){h1{font-size:30px}#orase span{display:none}#ceas dt{display:none}}
+@media(prefers-reduced-motion:reduce){.pin svg,header,#zoom{transition:none}}
 #verif{position:absolute;z-index:9;left:0;right:0;top:0;background:#fff;color:#111;padding:12px 16px;font-size:15px;white-space:pre-line}
 </style>
 </head>
 <body class="intro">
-<button id="burtiera" type="button" aria-pressed="false" aria-label="Oprește sau pornește burtiera"><div id="banda" aria-hidden="true"></div></button>
-<p class="ascuns" id="citit"></p>
+<section id="eta" aria-label="Countdown până la următoarea reprezentație">
+  <span class="semn" title="Timp estimat până la sosire">ETA</span>
+  <dl id="ceas"><div><dt>zile</dt><dd>0</dd></div><div><dt>ore</dt><dd>00</dd></div><div><dt>min</dt><dd>00</dd></div><div><dt>sec</dt><dd>00</dd></div></dl>
+  <p id="cand"></p>
+</section>
 <main id="scena">
   <canvas id="harta" aria-hidden="true"></canvas>
   <div id="pini"></div>
@@ -124,36 +127,26 @@ const USCAT="#3f72cf",FOND="#0a1c4a",DESCHIS="#cfe0ff",GALBEN="#ffe04a";
 $("titlu").textContent=document.title=val("TITLU","Pulverizare");
 if(/^https?:\/\//.test(val("LINK_BILETE"))){$("bilete").href=val("LINK_BILETE");$("bilete").hidden=false}
 
-/* ---------- Burtiera ---------- */
+/* ---------- Countdown ETA ---------- */
 const {bune,gresite}=citesteDate(window.REPREZENTATII), durata=(+val("DURATA_MINUTE",90)||0)*6e4;
 const fmt=(o,tz)=>new Intl.DateTimeFormat("ro-RO",{timeZone:tz||ORA_RO,hourCycle:"h23",...o});
 const ora=(t,tz)=>fmt({hour:"2-digit",minute:"2-digit"},tz).format(t);
 const urmatoarea=()=>bune.find(d=>d.t+durata>Date.now());
-const zile=n=>n==1?"1 zi":n%100==0||n%100>=20?n+" de zile":n+" zile";
-const doi=n=>String(n).padStart(2,"0");
-let cheie="",lat=0;
-function mesaj(){
-  const d=urmatoarea(); if(!d)return{k:"0",txt:[val("FARA_DATE")],c:""};
-  const cand=fmt({weekday:"long",day:"numeric",month:"long"}).format(d.t)+", ora "+ora(d.t)+(d.loc?", "+d.loc:""), r=Math.floor((d.t-Date.now())/1e3);
-  if(r<0)return{k:"j"+d.t,txt:["Spectacolul se joacă chiar acum",d.loc].filter(Boolean),c:""};
-  const z=Math.floor(r/86400),c=(z?zile(z)+" ":"")+doi(Math.floor(r/3600)%24)+":"+doi(Math.floor(r/60)%60)+":"+doi(r%60);
-  return{k:d.t+"z"+z,txt:["Următoarea reprezentație în",cand],c,citit:`Următoarea reprezentație: ${cand}. Mai sunt ${z?zile(z)+" și ":""}${Math.floor(r/3600)%24} ore.`};
-}
-function burtiera(fortat){
-  const m=mesaj();
-  if(m.k!=cheie||fortat){
-    cheie=m.k;
-    const unul=()=>{const s=document.createElement("div");s.className="mesaj";m.txt.forEach((t,i)=>{const e=document.createElement("span");e.textContent=t;s.append(e);if(i==0&&m.c)s.append(document.createElement("b"));s.append(document.createElement("i"))});return s};
-    const g=document.createElement("div");g.className="grup";g.append(unul());$("banda").replaceChildren(g);
-    document.querySelectorAll("#banda b").forEach(b=>b.textContent=m.c);
-    const w=g.offsetWidth||600,n=Math.max(1,Math.ceil(innerWidth/w));
-    for(let i=1;i<n;i++)g.append(unul());
-    $("banda").append(g.cloneNode(true));$("banda").style.animationDuration=w*n/70+"s";
-    $("citit").textContent=m.citit||m.txt.join(". ");
+const doi=n=>String(n).padStart(2,"0"),cifre=[...document.querySelectorAll("#ceas dd")],unitati=[...document.querySelectorAll("#ceas dt")];
+let cheie="";
+function eta(){
+  const d=urmatoarea(),r=d?Math.max(0,Math.ceil((d.t-Date.now())/1e3)):0,joaca=d&&d.t<=Date.now();
+  if(d&&!joaca){
+    const z=Math.floor(r/86400),o=Math.floor(r/3600)%24;
+    [z,doi(o),doi(Math.floor(r/60)%60),doi(r%60)].forEach((v,i)=>{if(cifre[i].textContent!=v)cifre[i].textContent=v});
+    unitati[0].textContent=z==1?"zi":"zile";unitati[1].textContent=o==1?"oră":"ore";
   }
-  document.querySelectorAll("#banda b").forEach(b=>b.textContent=m.c);
+  const k=d?d.t+(joaca?"j":""):"0";if(k==cheie)return;cheie=k;
+  $("eta").classList.toggle("fara",!d||joaca);$("ceas").hidden=!d||joaca;
+  const c=$("cand"),s=document.createElement("strong");
+  if(!d)c.textContent=val("FARA_DATE");
+  else{const zi=fmt({weekday:"long",day:"numeric",month:"long"}).format(d.t);s.textContent=joaca?"Spectacolul se joacă chiar acum":zi.charAt(0).toUpperCase()+zi.slice(1)+", ora "+ora(d.t);c.replaceChildren(s,d.loc)}
 }
-$("burtiera").onclick=e=>{const b=e.currentTarget;b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!="true")};
 if(location.protocol=="file:"||location.hash=="#verifica"){ if(gresite.length){const v=document.createElement("div");v.id="verif";v.textContent="În spectacol.js nu înțeleg aceste rânduri:\n"+gresite.join("\n")+"\nFormatul corect: 16.01.2027 19:00 | Locul";$("scena").append(v);v.onclick=()=>v.remove()} }
 
 /* ---------- Personaje ---------- */
@@ -260,10 +253,8 @@ $("plus").onclick=()=>buton(1.8);$("minus").onclick=()=>buton(1/1.8);
 $("lume").onclick=()=>{atins=true;if(ales>=0)inchide(false);zboara(lume())};
 
 /* ---------- Pornire ---------- */
-masoara();burtiera();ceasuri();setInterval(()=>{burtiera();ceasuri()},1000);
-document.fonts?.ready.then(()=>burtiera(true));
-let vechi=innerWidth;
-new ResizeObserver(()=>{const w=W,h=H,z=$("scena").getBoundingClientRect();if(z.width==w&&z.height==h)return;masoara();if(intro){pregatesteIntro(intro.t0);return}zbor=null;if(ales>=0)alege(ales);else if(!atins||W!=w)V=limite(acasa());if(innerWidth!=vechi){vechi=innerWidth;burtiera(true)}}).observe($("scena"));
+eta();masoara();ceasuri();setInterval(()=>{eta();ceasuri()},1000);
+new ResizeObserver(()=>{const w=W,h=H,z=$("scena").getBoundingClientRect();if(z.width==w&&z.height==h)return;masoara();if(intro){pregatesteIntro(intro.t0);return}zbor=null;if(ales>=0)alege(ales);else if(!atins||W!=w)V=limite(acasa());}).observe($("scena"));
 if(lin){V=acasa();document.body.classList.remove("intro")}else{pregatesteIntro();if(!intro){V=acasa();document.body.classList.remove("intro")}}
 (function bucla(t){
   if(intro)deseneazaIntro(t);
