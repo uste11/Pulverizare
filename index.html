@@ -110,10 +110,10 @@ header,#zoom{transition:opacity .6s}
 <footer><nav id="orase" aria-label="Personaje"></nav></footer>
 
 <script src="comun.js"></script>
-<script src="personaje.js"></script>
 <script>
-/* spectacol.js se ia mereu proaspăt, ca o dată schimbată să apară imediat */
-{const s=document.createElement("script");s.src="spectacol.js?"+Date.now();s.onload=s.onerror=porneste;document.head.append(s)}
+/* personaje.js și spectacol.js se iau mereu proaspete, ca orice schimbare să apară imediat */
+{const ia=(f,apoi)=>{const s=document.createElement("script");s.src=f+"?"+Date.now();s.onload=s.onerror=apoi;document.head.append(s)};
+ia("personaje.js",()=>ia("spectacol.js",porneste))}
 
 function porneste(){
 const $=id=>document.getElementById(id), val=(n,d="")=>String(window[n]??d).trim();

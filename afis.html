@@ -63,7 +63,7 @@ function deseneaza(){
   /* marginea panoului se fărâmițează în afară; zona liberă din jurul codului rămâne întreagă */
   for(let i=0;i<620;i++){const jos=al()<.45,s=al()<.5,d=Math.pow(al(),2.2)*(jos?14:22),w=(1-d/24)*u*.62*(.35+al()*.65),p=al()*lin[2],t=Math.pow(al(),.6);coltz+=jos?dr(lin[0]+p-w/2,lin[1]+lin[2]+d-.4,w):dr(s?lin[0]-d-w+.4:lin[0]+lin[2]+d-.4,lin[1]+t*(lin[2]-w),w)}
   let pini="";(window.PERSONAJE||[]).forEach(p=>{
-    const[lx,ly]=HARTA.xy(p.lon,p.lat),x=lx*S,y=my+ly*S,k=11,rol=rupe(p.rol,p.oras=="Lyon"?30:24),lat=Math.max(p.oras.length*3.5,...rol.map(r=>r.length*1.83))+5,st=p.lon<10,jos=!st&&x+k+lat>291,inal=8.5+rol.length*4.1,bx=jos?291-lat:st?x-k/2-1-lat:x+k/2+1,by=jos?y+2:y-k*1.33;
+    const[lx,ly]=HARTA.xy(p.lon,p.lat),x=lx*S,y=my+ly*S,k=11,rol=rupe(p.rol,p.oras=="Lyon"?30:26),lat=Math.max(p.oras.length*3.5,...rol.map(r=>r.length*1.83))+5,st=p.lon<10,jos=!st&&x+k+lat>291,inal=8.5+rol.length*4.1,bx=jos?291-lat:st?x-k/2-1-lat:x+k/2+1,by=jos?y+2:y-k*1.33;
     const tx=bx+2.5;
     pini+=`<path d="${dr(bx,by,lat,inal)}" fill="${D}"/><text fill="${I}" x="${f(tx)}" y="${f(by+6)}" font-size="5.6" font-weight="800" style="font-stretch:112%">${esc(p.oras)}</text>`+rol.map((r,i)=>`<text fill="${I}" x="${f(tx)}" y="${f(by+10.6+i*4.1)}" font-size="3.5" font-weight="500">${esc(r)}</text>`).join("")+
     `<g transform="translate(${f(x-k/2)} ${f(y-k*4/3)}) scale(${k/30})"><path d="M0 0h30v30h-9l-6 10-6-10H0z" fill="${I}" stroke="${D}" stroke-width="4" paint-order="stroke"/><path d="M4.3 4.3h21.4v21.4H4.3z" fill="${G}"/><path d="M8.6 8.6h12.8v12.8H8.6z" fill="${I}"/></g>`});
