@@ -54,12 +54,19 @@ h1{margin:0;font-size:clamp(38px,11vw,64px);line-height:1.05;font-weight:800;fon
 .pin{position:absolute;left:0;top:0;width:48px;height:52px;margin:-50px 0 0 -24px;pointer-events:auto;display:block}
 .pin svg{position:absolute;left:9px;top:10px;width:30px;height:40px;overflow:visible;transform-origin:50% 100%;transition:transform .25s}
 .pin:hover svg,.pin.ales svg{transform:scale(1.35)}
+.pin{z-index:1}.pin.baza{z-index:0}
 .pin.ales{z-index:2}
 .pin span{position:absolute;top:13px;color:var(--deschis);background:var(--adanc);box-shadow:0 0 0 1px var(--linie);font-weight:700;font-size:15px;line-height:24px;padding:0 7px;white-space:nowrap}
 .pin.dreapta span{left:42px}.pin.stanga span{right:42px}
 .pin.ales.dreapta span{left:48px}.pin.ales.stanga span{right:48px}
 
 .mici .pin:not(.ales) span{display:none}.mici .pin:not(.ales) svg{transform:scale(.62)}
+/* Sibiu (echipa): romb mic fix pe oraș, cu numele dedesubt */
+.pin.baza{width:30px;height:30px;margin:-15px 0 0 -15px}
+.pin.baza svg{left:4px;top:4px;width:22px;height:22px;transform-origin:50% 50%}
+.pin.baza .ecou{left:-10px;top:-10px}
+.pin.baza span,.pin.baza.ales span{top:31px;left:50%;right:auto;transform:translateX(-50%)}
+.mici .pin.baza:not(.ales) svg{transform:scale(.8)}
 
 #panou{position:absolute;z-index:4;left:0;right:0;bottom:0;color:var(--deschis);background:var(--adanc);border-top:2px solid var(--aprins);padding:18px max(16px,4vw) 20px;max-height:78%;overflow:auto}
 #panou[hidden]{display:none}
@@ -67,6 +74,13 @@ h1{margin:0;font-size:clamp(38px,11vw,64px);line-height:1.05;font-weight:800;fon
 #rol{margin:6px 0 0;font-size:18px;line-height:1.3;font-weight:500;text-wrap:balance}
 #text{margin:12px 0 0;white-space:pre-line;max-width:60ch}
 #text:empty{display:none}
+#credite{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 20px}
+#credite:empty,#panou.echipa dl,#panou.echipa #text{display:none}
+#credite small{display:block;font-size:13px;line-height:1.25}
+#credite b{display:block;font-size:17px;line-height:1.25;font-weight:700;color:#e6ffec}
+#credite .lat{grid-column:1/-1}
+#credite .pauza{grid-column:1/-1;height:0;margin-top:-4px}
+#panou.echipa{max-height:92%}
 #panou dl{display:flex;flex-wrap:wrap;gap:8px 32px;margin:16px 0 0}
 #panou dt{font-size:14px}
 #panou dd{margin:0;font-size:26px;line-height:1.15;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums}
@@ -89,11 +103,14 @@ header,#zoom{transition:opacity .6s}
 
 @media(min-width:760px){
   #panou{right:auto;left:4vw;bottom:24px;width:400px;padding:22px 24px 24px;border:2px solid var(--aprins)}
+  #panou.echipa{width:560px;max-width:calc(100% - 8vw)}
+  #credite{gap:14px 28px}#credite b{font-size:19px}#credite small{font-size:14px}
   #inchide{right:8px}
   #orase button{padding:14px 12px 16px}
   #orase strong{font-size:20px}
   #orase span{display:block;order:3;font-size:14px;line-height:1.35;margin-top:4px}
 }
+@media(max-width:359px),(max-height:700px) and (max-width:759px){#panou.echipa{padding-top:12px}#panou.echipa h2{font-size:28px}#credite{margin-top:8px;gap:7px 14px}#credite b{font-size:15px}#credite small{font-size:12px}}
 @media(max-height:480px){h1{font-size:30px}#orase span{display:none}#ceas dt{display:none}}
 @media(prefers-reduced-motion:reduce){.pin svg,header,#zoom{transition:none}#raza{display:none}}
 #verif{position:absolute;z-index:9;left:0;right:0;top:0;background:#fff;color:#111;padding:12px 16px;font-size:15px;white-space:pre-line}
@@ -112,7 +129,7 @@ header,#zoom{transition:opacity .6s}
   <header><div id="nume"><h1 id="titlu">Pulverizare</h1></div><a id="bilete" hidden target="_blank" rel="noopener">Bilete</a></header>
   <div id="zoom"><button type="button" id="minus" aria-label="Micșorează harta">−</button><button type="button" id="plus" aria-label="Mărește harta">+</button><button type="button" id="lume">Toată harta</button></div>
   <section id="panou" hidden aria-live="polite">
-    <h2 id="oras"></h2><p id="rol"></p><p id="text"></p>
+    <h2 id="oras"></h2><p id="rol"></p><p id="text"></p><ul id="credite"></ul>
     <dl><div><dt>Ora locală acum</dt><dd id="acum"></dd></div><div id="bcortina" style="display:none"><dt>Când începe spectacolul, aici e</dt><dd id="cortina"></dd></div></dl>
     <button type="button" id="inchide" aria-label="Închide"><svg viewBox="0 0 20 20"><path d="M2 2l16 16M18 2L2 18" stroke="currentColor" stroke-width="3.5"/></svg></button>
   </section>
@@ -128,7 +145,7 @@ ia("personaje.js",()=>ia("spectacol.js",porneste))}
 function porneste(){
 const $=id=>document.getElementById(id), val=(n,d="")=>String(window[n]??d).trim();
 const lin=matchMedia("(prefers-reduced-motion:reduce)").matches;
-const P=(window.PERSONAJE||[]).map(p=>({...p,xy:HARTA.xy(p.lon,p.lat)}));
+const E=window.ECHIPA,P=[...(window.PERSONAJE||[]),...(E&&isFinite(E.lon)&&isFinite(E.lat)?[{...E,baza:true}]:[])].map(p=>({...p,xy:HARTA.xy(p.lon,p.lat)}));
 const USCAT="#12743a",FOND="#020a05",DESCHIS="#7dffa6",INEL="#e6ffec";
 
 $("titlu").textContent=document.title=val("TITLU","Pulverizare");
@@ -157,28 +174,40 @@ function eta(){
 if(location.protocol=="file:"||location.hash=="#verifica"){ if(gresite.length){const v=document.createElement("div");v.id="verif";v.textContent="În spectacol.js nu înțeleg aceste rânduri:\n"+gresite.join("\n")+"\nFormatul corect: 16.01.2027 19:00 | Locul";$("scena").append(v);v.onclick=()=>v.remove()} }
 
 /* ---------- Personaje ---------- */
+const ROMB='<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.5L20.5 11 11 20.5 1.5 11z" fill="#020a05" stroke="#39ff7a" stroke-width="3" paint-order="stroke"/><path d="M11 6.5L15.5 11 11 15.5 6.5 11z" fill="#e6ffec"/></svg>';
 const PIN='<svg viewBox="0 0 30 40" aria-hidden="true"><path d="M0 0h30v30h-9l-6 10-6-10H0z" fill="#020a05" stroke="#39ff7a" stroke-width="4" paint-order="stroke"/><path d="M4.3 4.3h21.4v21.4H4.3z" fill="#e6ffec"/><path d="M8.6 8.6h12.8v12.8H8.6z" fill="#020a05"/></svg>';
 P.forEach((p,i)=>{
-  const b=document.createElement("button");b.type="button";b.className="pin "+(p.eticheta=="stanga"?"stanga":"dreapta");b.innerHTML='<i class="ecou"></i>'+PIN+"<span></span>";b.lastChild.textContent=p.oras;b.setAttribute("aria-label",p.oras+": "+p.rol);b.onclick=()=>alege(i);p.pin=b;$("pini").append(b);
+  const b=document.createElement("button");b.type="button";b.className="pin "+(p.baza?"baza":p.eticheta=="stanga"?"stanga":"dreapta");b.innerHTML='<i class="ecou"></i>'+(p.baza?ROMB:PIN)+"<span></span>";b.lastChild.textContent=p.oras;b.setAttribute("aria-label",p.oras+": "+p.rol);b.onclick=()=>alege(i);p.pin=b;$("pini").append(b);
+  if(p.baza)return;
   const o=document.createElement("button");o.type="button";o.setAttribute("aria-pressed",false);o.innerHTML="<strong></strong><time></time><span></span>";o.children[0].textContent=p.oras;o.children[2].textContent=p.rol;o.onclick=()=>ales==i?inchide():alege(i);p.but=o;$("orase").append(o);
 });
 let ales=-1;
 function ceasuri(){
-  const t=Date.now();P.forEach(p=>{const s=ora(t,p.ora),e=p.but.children[1];if(e.textContent!=s)e.textContent=s});
+  const t=Date.now();P.forEach(p=>{if(!p.but)return;const s=ora(t,p.ora),e=p.but.children[1];if(e.textContent!=s)e.textContent=s});
   if(ales<0)return; const p=P[ales],d=urmatoarea();
   $("acum").textContent=ora(t,p.ora);$("bcortina").hidden=!d;
   if(d){$("cortina").textContent=ora(d.t,p.ora)+" ";const s=document.createElement("small");s.textContent=fmt({weekday:"long"},p.ora).format(d.t);$("cortina").append(s)}
 }
-function marcheaza(){P.forEach((p,i)=>{p.pin.classList.toggle("ales",i==ales);p.but.setAttribute("aria-pressed",i==ales)})}
+function marcheaza(){P.forEach((p,i)=>{p.pin.classList.toggle("ales",i==ales);p.but?.setAttribute("aria-pressed",i==ales)})}
 function alege(i){
   if(intro)gataIntro();
-  ales=i;const p=P[i];$("oras").textContent=p.oras;$("rol").textContent=p.rol;$("text").textContent=(p.text||"").trim();
+  ales=i;const p=P[i];$("oras").textContent=p.oras;$("rol").textContent=p.rol;$("text").textContent=(p.text||"").trim();credite(p);
   $("panou").hidden=false;marcheaza();ceasuri();
   const C=tinta();
   /* +34: vârful pin-ului e sub cap, iar capul trebuie să cadă în centrul radarului */
-  const s=Math.max(V.s,mic()?6.5:9);zboara({s,x:p.xy[0]-(C.x-W/2)/s,y:p.xy[1]-(C.y+34-H/2)/s});
+  const s=Math.max(V.s,p.baza?(mic()?11:16):mic()?6.5:9);zboara({s,x:p.xy[0]-(C.x-W/2)/s,y:p.xy[1]-(C.y+(p.baza?0:34)-H/2)/s});
 }
-function inchide(v){const b=ales>=0&&P[ales].but;ales=-1;$("panou").hidden=true;marcheaza();if(v!==false)zboara(acasa());if(b&&document.activeElement==document.body)b.focus({preventScroll:true})}
+/* echipa: fiecare rând „Rol: Nume” devine o căsuță; rândul gol lasă spațiu */
+function credite(p){
+  const u=$("credite");u.replaceChildren();$("panou").classList.toggle("echipa",!!p.baza);if(!p.baza)return;
+  for(const r of String(p.text||"").trim().split("\n")){
+    const li=document.createElement("li"),k=r.indexOf(":"),rol=k>0?r.slice(0,k).trim():"",nume=(k>0?r.slice(k+1):r).trim();
+    if(!nume){li.className="pauza";u.append(li);continue}
+    if(rol){const s=document.createElement("small");s.textContent=rol;li.append(s)}
+    const b=document.createElement("b");b.textContent=nume;li.append(b);if(nume.includes(",")||nume.length>28)li.className="lat";u.append(li);
+  }
+}
+function inchide(v){const b=ales>=0&&(P[ales].but||P[ales].pin);ales=-1;$("panou").hidden=true;marcheaza();if(v!==false)zboara(acasa());if(b&&document.activeElement==document.body)b.focus({preventScroll:true})}
 $("inchide").onclick=()=>inchide();
 addEventListener("keydown",e=>{if(e.key=="Escape"&&ales>=0)inchide()});
 
@@ -201,8 +230,8 @@ function zboara(c,ms=900){c=limite(c);if(lin){V=c;murdar=true;return}zbor={a:{..
 function masoara(){const r=$("scena").getBoundingClientRect();W=r.width;H=r.height;D=Math.min(devicePixelRatio||1,2.5);cv.width=Math.round(W*D);cv.height=Math.round(H*D);murdar=true}
 /* unde ajunge pin-ul ales: în mijlocul hărții rămase vizibile */
 function tinta(){
-  const p=$("panou"),st=!mic()&&W<1000?p.offsetWidth+W*.04:0;
-  return{x:st+(W-st)/2,y:(mic()?H-p.offsetHeight:H)/2};
+  const p=$("panou"),r=p.offsetLeft+p.offsetWidth,st=!mic()&&r+60>W/2?r:0;
+  return{x:st+(W-st)/2,y:Math.max(document.querySelector("header").offsetHeight+24,(mic()?H-p.offsetHeight:H)/2)};
 }
 /* radarul e lipit de hartă: centrul lui e un punct de pe ea, deci se mută și se mărește odată cu harta */
 const RAZA=270,xs=P.map(p=>p.xy[0]);
