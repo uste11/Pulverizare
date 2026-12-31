@@ -207,7 +207,7 @@ function alege(i){
   $("panou").hidden=false;marcheaza();ceasuri();
   const C=tinta();
   /* +34: vârful pin-ului e sub cap, iar capul trebuie să cadă în centrul radarului */
-  const s=Math.max(V.s,p.baza?(mic()?11:16):mic()?6.5:9);zboara({s,x:p.xy[0]-(C.x-W/2)/s,y:p.xy[1]-(C.y+(p.baza?0:34)-H/2)/s});
+  const s=Math.max(V.s,p.baza?(mic()?11:16):mic()?6.5:9),[dx,dy]=p.baza?abat(s):[0,-34];zboara({s,x:p.xy[0]-(C.x-W/2-dx)/s,y:p.xy[1]-(C.y-dy-H/2)/s});
 }
 /* echipa: fiecare rând „Rol: Nume” devine o căsuță; rândul gol lasă spațiu */
 function credite(p){
@@ -245,6 +245,10 @@ function tinta(){
   const p=$("panou"),r=p.offsetLeft+p.offsetWidth,st=!mic()&&r+60>W/2?r:0;
   return{x:st+(W-st)/2,y:Math.max(document.querySelector("header").offsetHeight+24,(mic()?H-p.offsetHeight:H)/2)};
 }
+/* când harta e văzută de departe, Sibiu și București s-ar suprapune: rombul Sibiu se mută în jos,
+   cu atât mai puțin cu cât harta e mai mărită (MUTA = cât de departe, în pixeli) */
+const MUTA=[8,36],BAZA=P.find(p=>p.baza),VECIN=BAZA&&Math.min(...P.filter(p=>!p.baza).map(p=>Math.hypot(p.xy[0]-BAZA.xy[0],p.xy[1]-BAZA.xy[1])));
+const abat=s=>{const k=BAZA?Math.max(0,Math.min(1,1-VECIN*s/60)):0;return[MUTA[0]*k,MUTA[1]*k]};
 /* radarul e lipit de hartă: centrul lui e un punct de pe ea, deci se mută și se mărește odată cu harta */
 const RAZA=270,xs=P.map(p=>p.xy[0]);
 const centru=()=>mic()&&P.length?{x:(Math.min(...xs)+Math.max(...xs))/2,y:HARTA.H/2}:{x:HARTA.W/2,y:HARTA.H/2};
@@ -267,7 +271,11 @@ function deseneaza(){
   for(const c of HARTA.cel){const x=c[0]*V.s+ox,y=c[1]*V.s+oy;if(x>-l&&y>-l&&x<W&&y<H)g.fillRect(x,y,m,m)}
   radar(ox,oy);
   $("pini").classList.toggle("mici",V.s<1.7);
-  P.forEach(p=>{p.pin.style.transform=`translate(${p.xy[0]*V.s+ox}px,${p.xy[1]*V.s+oy}px)`});
+  P.forEach(p=>{let x=p.xy[0]*V.s+ox,y=p.xy[1]*V.s+oy;
+    if(p.baza){const[dx,dy]=abat(V.s);if(dx||dy){
+      /* rombul e mutat puțin de lângă București; o linie subțire arată unde e Sibiu de fapt */
+      g.strokeStyle=DESCHIS;g.fillStyle=DESCHIS;g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+dx,y+dy);g.stroke();g.fillRect(x-2,y-2,4,4);x+=dx;y+=dy}}
+    p.pin.style.transform=`translate(${x}px,${y}px)`});
 }
 
 /* ---------- Intro: codul QR se pulverizează în harta lumii ---------- */
